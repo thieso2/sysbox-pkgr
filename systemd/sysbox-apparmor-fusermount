@@ -1,0 +1,5 @@
+# Sysbox: allow sysbox-fs FUSE mounts under the default mountpoint.
+# Installed to /etc/apparmor.d/local/sysbox-fs-fusermount and included
+# from /etc/apparmor.d/local/fusermount3.
+mount fstype=fuse options=(nosuid,nodev) options in (ro,rw) -> /var/lib/sysboxfs/**/,
+umount /var/lib/sysboxfs/**/,

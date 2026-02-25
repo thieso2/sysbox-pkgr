@@ -59,6 +59,36 @@ kernel_keys_maxbytes=1400000
 kernel_pid_max=4194304
 
 
+# AppArmor local include paths.
+apparmor_local_fusermount3="/etc/apparmor.d/local/fusermount3"
+apparmor_sysbox_dropin="/etc/apparmor.d/local/sysbox-fs-fusermount"
+apparmor_include_line="include <local/sysbox-fs-fusermount>"
+
+# Configure AppArmor to allow sysbox-fs FUSE mounts.
+# Appends an include directive to the fusermount3 local overrides (if the
+# profile exists and doesn't already include sysbox's file), then reloads.
+function configure_apparmor() {
+
+    # Nothing to do if the fusermount3 local overrides file does not exist
+    # (i.e., the fusermount3 AppArmor profile is not installed).
+    if [[ ! -f "${apparmor_local_fusermount3}" ]]; then
+        return
+    fi
+
+    # Nothing to do if the include line is already present.
+    if grep -qF "${apparmor_include_line}" "${apparmor_local_fusermount3}" 2>/dev/null; then
+        return
+    fi
+
+    echo "${apparmor_include_line}" >> "${apparmor_local_fusermount3}"
+
+    # Reload the fusermount3 profile if apparmor_parser is available.
+    if command -v apparmor_parser >/dev/null 2>&1 && \
+       [[ -f /etc/apparmor.d/fusermount3 ]]; then
+        apparmor_parser -r /etc/apparmor.d/fusermount3 >/dev/null 2>&1 || true
+    fi
+}
+
 # Creates sysbox-fs mountpoint.
 function create_sysboxfs_mountpoint() {
 
@@ -350,6 +380,9 @@ function config_sysbox() {
     if docker_installed; then
         adjust_docker_config
     fi
+
+    # Configure AppArmor drop-in for fusermount3 (if applicable).
+    configure_apparmor
 
     # Check for kernel-headers.
     if is_wsl; then

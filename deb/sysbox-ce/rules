@@ -48,6 +48,10 @@ override_dh_auto_install:
 	install -D -m 0644 /sources/99-sysbox-sysctl.conf \
 		debian/sysbox-ce/lib/sysctl.d/99-sysbox-sysctl.conf
 
+	# AppArmor drop-in to allow sysbox-fs FUSE mounts under /var/lib/sysboxfs/.
+	install -D -m 0644 /sources/sysbox-apparmor-fusermount \
+		debian/sysbox-ce/etc/apparmor.d/local/sysbox-fs-fusermount
+
 override_dh_installinit:
 	# Use "sysbox" as our service name, not "sysbox-ce".
 	dh_installinit --name=sysbox

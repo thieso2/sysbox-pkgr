@@ -56,7 +56,8 @@ SOURCE_FILES =  sysbox.tgz           \
 		sysbox-fs.service    \
 		sysbox-mgr.service   \
 		99-sysbox-sysctl.conf \
-		50-sysbox-mod.conf
+		50-sysbox-mod.conf   \
+		sysbox-apparmor-fusermount
 
 SOURCES=$(addprefix sources/, $(SOURCE_FILES))
 
@@ -196,5 +197,9 @@ sources/99-sysbox-sysctl.conf: ../systemd/99-sysbox-sysctl.conf
 	cp $< $@
 
 sources/50-sysbox-mod.conf: ../systemd/50-sysbox-mod.conf
+	mkdir -p $(@D)
+	cp $< $@
+
+sources/sysbox-apparmor-fusermount: ../systemd/sysbox-apparmor-fusermount
 	mkdir -p $(@D)
 	cp $< $@

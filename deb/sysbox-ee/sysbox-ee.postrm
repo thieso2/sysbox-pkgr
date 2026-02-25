@@ -26,6 +26,30 @@ trap 'rm -f "${tmpfile}"' EXIT
 # dangling ownership.
 #
 
+# AppArmor local include paths.
+apparmor_local_fusermount3="/etc/apparmor.d/local/fusermount3"
+apparmor_sysbox_dropin="/etc/apparmor.d/local/sysbox-fs-fusermount"
+apparmor_include_line="include <local/sysbox-fs-fusermount>"
+
+# Remove the AppArmor include directive and reload the fusermount3 profile.
+function remove_apparmor() {
+
+    # Remove the include line from fusermount3 local overrides, if present.
+    if [[ -f "${apparmor_local_fusermount3}" ]] && \
+       grep -qF "${apparmor_include_line}" "${apparmor_local_fusermount3}" 2>/dev/null; then
+        sed -i "\|${apparmor_include_line}|d" "${apparmor_local_fusermount3}"
+
+        # Reload the fusermount3 profile if apparmor_parser is available.
+        if command -v apparmor_parser >/dev/null 2>&1 && \
+           [[ -f /etc/apparmor.d/fusermount3 ]]; then
+            apparmor_parser -r /etc/apparmor.d/fusermount3 >/dev/null 2>&1 || true
+        fi
+    fi
+
+    # Remove the sysbox drop-in file itself.
+    rm -f "${apparmor_sysbox_dropin}"
+}
+
 function adjust_docker_config_runtime() {
 
     # Eliminate sysbox's runtime entry if present.
@@ -91,6 +115,9 @@ purge)
     # Adjust docker config to eliminate entries added by Sysbox's
     # installation process.
     adjust_docker_config
+
+    # Remove AppArmor drop-in and include directive.
+    remove_apparmor
     ;;
 
 remove | upgrade | failed-upgrade | abort-install | abort-upgrade | disappear) ;;
